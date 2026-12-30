@@ -68,6 +68,36 @@ anime-library-index search "海边的泳装" --predictions predictions.jsonl
 `search` prints JSON: the matched tags with similarity scores and image
 counts, and the top images with their rating and which tags matched.
 
+## Reading `predictions.jsonl`
+
+Each line is one JSON object. Check for `error` first. A failed image has only
+`rel_path` (string) and `error` (string containing the exception type and message).
+A successful image has these fields:
+
+| Field | JSON type | Meaning |
+| --- | --- | --- |
+| `rel_path` | string | Image path relative to `--root`. |
+| `rating_scores` | object | Maps each of the four rating labels to its numeric score. |
+| `rating` | string | Label with the highest score. |
+| `rating_margin` | number | Highest score minus the runner-up score. |
+| `characters` | object | Maps character tags to numeric scores of at least 0.05. |
+| `general_top` | array | Up to 40 `[tag, score]` pairs (string, number), highest first, with scores of at least 0.35. |
+| `seconds` | number | Elapsed time for this image in seconds. |
+
+[`label.py`](src/anime_library_index/label.py) applies the storage cutoffs above.
+[`summarize.py`](src/anime_library_index/summarize.py) counts a character as main
+at or above `CHAR_MAIN` (0.85) and flags a rating for review only when its margin
+is below `REVIEW_MARGIN` (0.15). [`tagsearch.py`](src/anime_library_index/tagsearch.py)
+also requires a character score of at least 0.85 for lookup. A character can
+therefore appear in the file without appearing in character search results.
+
+Two fictional records, one per line:
+
+```jsonl
+{"rel_path":"demo/harbour.png","rating_scores":{"general":0.8,"sensitive":0.15,"questionable":0.04,"explicit":0.01},"rating":"general","rating_margin":0.65,"characters":{"demo_sailor":0.6},"general_top":[["boat",0.91]],"seconds":0.12}
+{"rel_path":"demo/invalid.png","error":"ValueError: invalid image"}
+```
+
 ## How long will 10,000 images take?
 
 For a rough estimate, a [TagGUI comparison using the same WD model](https://github.com/jhc13/taggui/pull/297)
